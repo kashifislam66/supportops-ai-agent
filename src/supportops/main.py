@@ -1,8 +1,8 @@
 import logging
 
-from supportops.classifier import analyze_message
-from supportops.exceptions import InvalidMessageError
+from supportops.classifier import DEFAULT_RULES, RuleBasedClassifier
 from supportops.logging_config import setup_logging
+from supportops.service import TriageService
 
 logger = logging.getLogger(__name__)
 
@@ -19,23 +19,22 @@ def main() -> None:
         "PLEASE FIX THIS LOGIN ERROR RIGHT NOW",
         "Just wanted to say thank you for your help.",
         "",
-        "   ", 
-        None, 
+        "   ",
+        None,
     ]
 
     logger.info("Starting SupportOps triage")
     print("--- Processing Customer Messages ---\n")
-    for msg in test_messages:
-        try:
-            analysis = analyze_message(msg)
-            
-        except InvalidMessageError as e:
-            logger.warning("Skipping invalid message: %s", e)
-        else:
-            print(f"Message:  '{analysis.message}'")
-            print(f"Category: {analysis.category}")
-            print(f"Urgent:   {analysis.urgent}")
-        print("-" * 40)
+    service = TriageService(RuleBasedClassifier(DEFAULT_RULES))
+    batch  = service.triage_many(test_messages)
+    print(f"Processed {batch.success_count}/{batch.total_messages} messages.")
+    for res in batch.result:
+        print(f"[{res.category.value}] urgent={res.urgent}: {res.message}")
+
+    if batch.skipped:
+        print("\n--- Skipped Messages ---")
+        for skipped in batch.skipped:
+            print(f"Skipped: {skipped.message} (Reason: {skipped.reason})")
 
 if __name__ == "__main__":
     main()
