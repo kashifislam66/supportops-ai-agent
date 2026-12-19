@@ -21,3 +21,25 @@ class MessageAnalysis:
 class Rule:
     category: Category
     pattern: re.Pattern[str]
+
+@dataclass(frozen=True, slots=True)
+class SkippedMessage:
+    message: str
+    reason: str
+
+@dataclass(frozen=True, slots=True)
+class BatchAnalysis:
+    result: tuple[MessageAnalysis, ...]
+    skipped: tuple[SkippedMessage, ...]
+
+    @property
+    def total_messages(self) -> int:
+        return len(self.result) + len(self.skipped)
+
+    @property
+    def total_skipped(self) -> int:
+        return len(self.skipped)
+
+    @property
+    def success_count(self) -> int:
+        return len(self.result)

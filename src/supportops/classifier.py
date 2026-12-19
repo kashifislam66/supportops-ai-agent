@@ -2,6 +2,7 @@ import logging
 import re
 from collections.abc import Sequence
 
+from supportops.decorators import timed
 from supportops.exceptions import InvalidMessageError
 from supportops.models import Category, MessageAnalysis, Rule
 
@@ -43,11 +44,11 @@ DEFAULT_CATEGORY = Category.GENERAL
 
 URGENT_PATTERN = re.compile(r"\burgent\w*|\basap\b|\bimmediately\b", re.IGNORECASE)
 
-def _validate_message(message: object) -> None:
+def validate_message(message: object) -> str:
     """Raise InvalidMessageError if the message is empty or invalid."""
     if not isinstance(message, str) or not message.strip():
         raise InvalidMessageError("Customer message is empty or invalid.")
-    
+    return message
 
 class RuleBasedClassifier:
     """Classify messages using ordered regex rules."""
@@ -56,9 +57,10 @@ class RuleBasedClassifier:
         self._rules = tuple(rules)
         self._default = default
 
+    @timed
     def classify(self, message: str) -> Category:
         """Return the category of a customer message."""
-        _validate_message(message)
+        validate_message(message)
 
         for rule in self._rules:
             if rule.pattern.search(message):
@@ -68,7 +70,7 @@ class RuleBasedClassifier:
 
     def is_urgent(self, message: str) -> bool:
         """Return True if the message is all caps or contains an urgent keyword."""
-        _validate_message(message)
+        validate_message(message)
 
         return message.isupper() or bool(URGENT_PATTERN.search(message))
 

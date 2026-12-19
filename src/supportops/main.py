@@ -6,7 +6,6 @@ from supportops.service import TriageService
 
 logger = logging.getLogger(__name__)
 
-
 def main() -> None:
     """Execute the core customer support triage processing workspace."""
 
